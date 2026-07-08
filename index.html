@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Column — Idasen Control</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#23262B">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #23262B;
+    --panel: #2B2F35;
+    --panel-raised: #323740;
+    --ink: #F2EFE9;
+    --ink-dim: #9AA0A8;
+    --brass: #E8A33D;
+    --brass-dim: #8A6A38;
+    --teal: #4FA697;
+    --danger: #D9694F;
+    --track: #3A3F46;
+    --hairline: #40454C;
+  }
+
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    overscroll-behavior: none;
+    user-select: none;
+  }
+
+  .app{
+    max-width: 460px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 6px 2px 18px;
+  }
+  .brand{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .brand .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+  }
+  .brand h1{
+    margin:0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .status-pill{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-dim);
+    border: 1px solid var(--hairline);
+    padding: 6px 11px;
+    border-radius: 100px;
+    background: var(--panel);
+  }
+  .dot{
+    width:7px; height:7px; border-radius:50%;
+    background: var(--danger);
+    box-shadow: 0 0 0 0 rgba(217,105,79,0.5);
+  }
+  .dot.connected{ background: var(--teal); }
+  .dot.pulsing{ animation: pulse 1.4s infinite; }
+  @keyframes pulse{
+    0%{ box-shadow: 0 0 0 0 rgba(79,166,151,0.45);}
+    70%{ box-shadow: 0 0 0 7px rgba(79,166,151,0);}
+    100%{ box-shadow: 0 0 0 0 rgba(79,166,151,0);}
+  }
+  .dot.reconnecting{ background: var(--brass); animation: pulse-amber 1.4s infinite; }
+  @keyframes pulse-amber{
+    0%{ box-shadow: 0 0 0 0 rgba(232,163,61,0.45);}
+    70%{ box-shadow: 0 0 0 7px rgba(232,163,61,0);}
+    100%{ box-shadow: 0 0 0 0 rgba(232,163,61,0);}
+  }
+
+  button{ font-family: inherit; border:none; cursor:pointer; }
+  button:active{ transform: translateY(1px); }
+
+  .btn{
+    background: var(--panel-raised);
+    color: var(--ink);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .btn.primary{
+    background: var(--brass);
+    color: #23262B;
+    border-color: var(--brass);
+  }
+  .btn.danger{
+    background: transparent;
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .btn:disabled{ opacity: 0.4; cursor:not-allowed; }
+
+  /* ---------- Main control surface ---------- */
+  .surface{
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-radius: 20px;
+    padding: 22px 18px;
+    display:flex;
+    flex-direction: column;
+    align-items:center;
+    gap: 18px;
+    flex: 1;
+  }
+
+  .readout{
+    display:flex;
+    align-items:baseline;
+    gap: 8px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .readout .num{
+    font-size: 44px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .readout .unit{
+    font-size: 15px;
+    color: var(--ink-dim);
+  }
+  .unit-toggle{
+    background:none; border:none; color: var(--ink-dim);
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-decoration: underline;
+    letter-spacing: 0.05em;
+    padding: 2px 4px;
+  }
+
+  /* Gauge + up/down flanks */
+  .gauge-row{
+    display:flex;
+    align-items:center;
+    gap: 22px;
+    flex: 1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .paddle{
+    width: 56px;
+    height: 210px;
+    border-radius: 28px;
+    background: var(--panel-raised);
+    border: 1px solid var(--hairline);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap: 14px;
+    color: var(--ink-dim);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .paddle span{ font-size: 20px; line-height: 1; }
+  .paddle.active{
+    background: var(--brass);
+    color: #23262B;
+    border-color: var(--brass);
+  }
+  .paddle:disabled{ opacity: 0.35; }
+
+  .gauge-wrap{
+    position: relative;
+    width: 92px;
+    height: 260px;
+    display:flex;
+    justify-content:center;
+  }
+  svg.gauge{ overflow: visible; }
+
+  .zone-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    fill: var(--ink-dim);
+    letter-spacing: 0.06em;
+  }
+  .tick-major{ stroke: var(--ink-dim); stroke-width: 1.2; }
+  .tick-minor{ stroke: var(--hairline); stroke-width: 1; }
+  .tick-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 9px;
+    fill: var(--ink-dim);
+  }
+
+  /* ---------- Presets ---------- */
+  .presets{
+    display:flex;
+    gap: 10px;
+    width: 100%;
+  }
+  .preset{
+    flex:1;
+    background: var(--panel-raised);
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    padding: 12px 10px;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap: 2px;
+    color: var(--ink);
+    position: relative;
+    text-align: left;
+    cursor: pointer;
+  }
+  .preset.is-disabled{ opacity: 0.4; pointer-events: none; }
+  .preset .label{
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .preset .val{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-dim);
+  }
+  .preset.moving{
+    border-color: var(--brass);
+  }
+  .preset .tab-row{
+    position:absolute;
+    top: 8px; right: 8px;
+    display:flex;
+    gap: 5px;
+  }
+  .preset .save-tab{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    background: none;
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 3px 6px;
+  }
+  .preset .save-tab:active{ color: var(--brass); border-color: var(--brass); }
+
+  .emergency{
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  /* ---------- Footer / calibration ---------- */
+  footer{
+    margin-top: 14px;
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    font-size: 12px;
+    color: var(--ink-dim);
+  }
+  footer button{
+    background:none; color: var(--ink-dim);
+    font-size: 12px; text-decoration: underline;
+    padding: 4px;
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{
+    position: fixed; inset:0;
+    background: rgba(15,16,18,0.6);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index: 50;
+  }
+  .modal-backdrop.open{ display:flex; }
+  .modal{
+    width: 100%;
+    max-width: 460px;
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-radius: 20px 20px 0 0;
+    padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
+    display:flex;
+    flex-direction:column;
+    gap: 14px;
+  }
+  .modal h2{ margin:0; font-size: 16px; }
+  .modal p{ margin:0; font-size: 13px; color: var(--ink-dim); line-height:1.5; }
+  .modal input{
+    background: var(--panel-raised);
+    border: 1px solid var(--hairline);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .modal-actions{ display:flex; gap: 10px; margin-top:4px; }
+  .modal-actions .btn{ flex:1; }
+
+  .toast{
+    position: fixed;
+    bottom: 24px; left:50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--panel-raised);
+    border: 1px solid var(--hairline);
+    color: var(--ink);
+    padding: 10px 16px;
+    border-radius: 100px;
+    font-size: 13px;
+    opacity:0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events:none;
+    z-index: 60;
+    max-width: 90%;
+    text-align:center;
+  }
+  .toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce){
+    .dot.pulsing{ animation:none; }
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="eyebrow">Column · Idasen</span>
+      <h1>Desk control</h1>
+    </div>
+    <div class="status-pill">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Not connected</span>
+    </div>
+  </header>
+
+  <div class="surface">
+    <div class="readout">
+      <span class="num" id="heightNum">—</span>
+      <span class="unit" id="heightUnit">mm</span>
+      <button class="unit-toggle" id="unitToggle">switch to in</button>
+    </div>
+
+    <div class="gauge-row">
+      <button class="paddle" id="downBtn" disabled aria-label="Lower desk"><span>▼</span>DOWN</button>
+
+      <div class="gauge-wrap">
+        <svg class="gauge" id="gaugeSvg" width="92" height="260" viewBox="0 0 92 260"></svg>
+      </div>
+
+      <button class="paddle" id="upBtn" disabled aria-label="Raise desk"><span>▲</span>UP</button>
+    </div>
+
+    <div class="presets">
+      <div class="preset is-disabled" id="presetSit" role="button" tabindex="0" aria-label="Move to sit height">
+        <div class="tab-row">
+          <button class="save-tab" id="editSit" title="Type a height">edit</button>
+          <button class="save-tab" id="saveSit" title="Save current height">save</button>
+        </div>
+        <span class="label">Sit</span>
+        <span class="val" id="sitVal">700 mm</span>
+      </div>
+      <div class="preset is-disabled" id="presetStand" role="button" tabindex="0" aria-label="Move to stand height">
+        <div class="tab-row">
+          <button class="save-tab" id="editStand" title="Type a height">edit</button>
+          <button class="save-tab" id="saveStand" title="Save current height">save</button>
+        </div>
+        <span class="label">Stand</span>
+        <span class="val" id="standVal">1150 mm</span>
+      </div>
+
+    </div>
+
+    <button class="btn danger emergency" id="stopBtn" disabled>STOP</button>
+
+    <button class="btn primary" id="connectBtn" style="width:100%;">Connect to desk</button>
+  </div>
+
+  <footer>
+    <span id="footerNote">Works over Bluetooth on Android Chrome.</span>
+    <button id="calibrateLink">Calibrate</button>
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="calModal">
+  <div class="modal">
+    <h2>Calibrate height reading</h2>
+    <p>The desk reports a raw sensor value, not a real-world height. Measure your desk's current height with a tape measure (floor to tabletop) and enter it here — every other number will line up from that.</p>
+    <input id="calInput" type="number" inputmode="decimal" placeholder="e.g. 720">
+    <div class="modal-actions">
+      <button class="btn" id="calCancel">Cancel</button>
+      <button class="btn primary" id="calSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="presetModal">
+  <div class="modal">
+    <h2 id="presetModalTitle">Set height</h2>
+    <p>Type the exact height you want for this preset.</p>
+    <input id="presetInput" type="number" inputmode="decimal" placeholder="e.g. 700">
+    <div class="modal-actions">
+      <button class="btn" id="presetCancel">Cancel</button>
+      <button class="btn primary" id="presetSaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  // ---------- Linak/Idasen BLE protocol (community reverse-engineered) ----------
+  const CONTROL_SERVICE   = '99fa0001-338a-1024-8a49-009c0215f78a';
+  const COMMAND_CHAR      = '99fa0002-338a-1024-8a49-009c0215f78a';
+  const HEIGHT_SERVICE    = '99fa0020-338a-1024-8a49-009c0215f78a';
+  const HEIGHT_CHAR       = '99fa0021-338a-1024-8a49-009c0215f78a';
+
+  const CMD_UP   = new Uint8Array([0x47, 0x00]).buffer;
+  const CMD_DOWN = new Uint8Array([0x46, 0x00]).buffer;
+  const CMD_STOP = new Uint8Array([0xFF, 0x00]).buffer;
+
+  const MIN_MM = 620, MAX_MM = 1270; // approximate Idasen travel range, used only for gauge scale
+  const TOLERANCE_MM = 3;
+  const HOLD_REPEAT_MS = 350;
+  const AUTO_MOVE_TIMEOUT_MS = 30000;
+
+  // ---------- state ----------
+  let device=null, server=null, commandChar=null, heightChar=null;
+  let calibrationOffsetMm = 620; // raw/10 + offset = real mm
+  let currentRawHeight = null; // raw units (0.1mm) as reported by desk
+  let unit = 'mm';
+  let presets = { sit: 700, stand: 1150 };
+  let holdInterval = null, holdDirection = null;
+  let autoMoveInterval = null, autoMoveTimeout = null, autoMoveTarget = null;
+  let manualDisconnect = false;
+  let reconnectAttempts = 0, reconnectAttemptTimer = null;
+  let editingPresetKey = null;
+
+  // ---------- dom ----------
+  const $ = id => document.getElementById(id);
+  const statusDot = $('statusDot'), statusText = $('statusText');
+  const heightNum = $('heightNum'), heightUnit = $('heightUnit'), unitToggle = $('unitToggle');
+  const upBtn = $('upBtn'), downBtn = $('downBtn'), stopBtn = $('stopBtn'), connectBtn = $('connectBtn');
+  const presetSit = $('presetSit'), presetStand = $('presetStand');
+  const sitVal = $('sitVal'), standVal = $('standVal');
+  const saveSit = $('saveSit'), saveStand = $('saveStand');
+  const editSit = $('editSit'), editStand = $('editStand');
+  const calModal = $('calModal'), calInput = $('calInput'), calCancel = $('calCancel'), calSave = $('calSave');
+  const presetModal = $('presetModal'), presetModalTitle = $('presetModalTitle'), presetInput = $('presetInput');
+  const presetCancel = $('presetCancel'), presetSaveBtn = $('presetSaveBtn');
+  const calibrateLink = $('calibrateLink'), toast = $('toast');
+  const gaugeSvg = $('gaugeSvg');
+
+  let toastTimer=null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> toast.classList.remove('show'), 2600);
+  }
+
+  function mmFromRaw(raw){ return calibrationOffsetMm + raw/10; }
+
+  function formatHeight(mm){
+    if(unit === 'in') return (mm/25.4).toFixed(1);
+    return Math.round(mm).toString();
+  }
+
+  function refreshReadout(){
+    if(currentRawHeight == null){ heightNum.textContent='—'; return; }
+    const mm = mmFromRaw(currentRawHeight);
+    heightNum.textContent = formatHeight(mm);
+    heightUnit.textContent = unit;
+    drawGauge(mm);
+  }
+
+  // ---------- persistence ----------
+  // Uses localStorage, which persists on-device indefinitely for a hosted app like this
+  // (the earlier window.storage API only existed inside Claude's artifact sandbox).
+  function loadStoredState(){
+    try{
+      const cal = localStorage.getItem('idasen:calibrationOffsetMm');
+      if(cal) calibrationOffsetMm = parseFloat(cal);
+    }catch(e){ /* storage unavailable */ }
+    try{
+      const p = localStorage.getItem('idasen:presets');
+      if(p) presets = JSON.parse(p);
+    }catch(e){ /* storage unavailable */ }
+    try{
+      const u = localStorage.getItem('idasen:unit');
+      if(u) unit = u;
+    }catch(e){ /* storage unavailable */ }
+    sitVal.textContent = `${formatHeight(presets.sit)} ${unit}`;
+    standVal.textContent = `${formatHeight(presets.stand)} ${unit}`;
+    unitToggle.textContent = unit === 'mm' ? 'switch to in' : 'switch to mm';
+  }
+  function persist(key, value){
+    try{ localStorage.setItem(key, typeof value==='string'? value : JSON.stringify(value)); }
+    catch(e){ console.error('storage error', e); }
+  }
+
+  // ---------- gauge drawing ----------
+  function drawGauge(currentMm){
+    const W=92, H=260, padTop=14, padBottom=14;
+    const trackH = H - padTop - padBottom;
+    const scaleY = mm => padTop + trackH * (1 - (mm-MIN_MM)/(MAX_MM-MIN_MM));
+
+    let svg = `<rect x="38" y="${padTop}" width="16" height="${trackH}" rx="8" fill="var(--track)"/>`;
+
+    // preset zone markers
+    [['sit',presets.sit,'var(--teal)'],['stand',presets.stand,'var(--brass)']].forEach(([key,mm,color])=>{
+      const y = scaleY(mm);
+      svg += `<line x1="30" y1="${y}" x2="62" y2="${y}" stroke="${color}" stroke-width="2"/>`;
+    });
+
+    // ticks every 100mm (major) and 50mm (minor)
+    for(let mm=Math.ceil(MIN_MM/50)*50; mm<=MAX_MM; mm+=50){
+      const y = scaleY(mm);
+      const major = mm % 100 === 0;
+      svg += `<line x1="${major?24:29}" y1="${y}" x2="38" y2="${y}" class="${major?'tick-major':'tick-minor'}"/>`;
+      if(major) svg += `<text x="20" y="${y+3}" text-anchor="end" class="tick-label">${mm/10|0}</text>`;
+    }
+
+    // indicator
+    if(currentMm != null){
+      const y = scaleY(Math.max(MIN_MM, Math.min(MAX_MM,currentMm)));
+      svg += `<rect x="34" y="${y-3}" width="24" height="6" rx="3" fill="var(--brass)"/>`;
+    }
+
+    gaugeSvg.innerHTML = svg;
+  }
+  drawGauge(null);
+
+  // ---------- connection ----------
+  async function connect(){
+    if(!navigator.bluetooth){
+      showToast("This browser doesn't support Web Bluetooth. Open this in Chrome on Android.");
+      return;
+    }
+    try{
+      connectBtn.disabled = true;
+      connectBtn.textContent = 'Connecting…';
+      manualDisconnect = false;
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [CONTROL_SERVICE] }],
+        optionalServices: [HEIGHT_SERVICE]
+      });
+      try{ localStorage.setItem('idasen:deviceId', device.id); }catch(e){}
+      device.addEventListener('gattserverdisconnected', onDisconnected);
+      server = await device.gatt.connect();
+
+      const ctrlService = await server.getPrimaryService(CONTROL_SERVICE);
+      commandChar = await ctrlService.getCharacteristic(COMMAND_CHAR);
+
+      const hService = await server.getPrimaryService(HEIGHT_SERVICE);
+      heightChar = await hService.getCharacteristic(HEIGHT_CHAR);
+
+      try{
+        const initial = await heightChar.readValue();
+        currentRawHeight = initial.getUint16(0, true);
+      }catch(e){ /* some firmwares reject direct read, notifications will catch up */ }
+
+      await heightChar.startNotifications();
+      heightChar.addEventListener('characteristicvaluechanged', onHeightNotify);
+
+      onConnected();
+    }catch(err){
+      console.error(err);
+      showToast(err.message && err.message.includes('cancelled') ? 'Connection cancelled.' : "Couldn't connect — try again.");
+      connectBtn.disabled = false;
+      connectBtn.textContent = 'Connect to desk';
+    }
+  }
+
+  function onHeightNotify(evt){
+    const dv = evt.target.value;
+    currentRawHeight = dv.getUint16(0, true);
+    refreshReadout();
+    checkAutoMoveProgress();
+  }
+
+  function setControlsEnabled(enabled){
+    [upBtn, downBtn, stopBtn].forEach(b=> b.disabled = !enabled);
+    [presetSit, presetStand].forEach(el=> el.classList.toggle('is-disabled', !enabled));
+  }
+
+  function onConnected(){
+    statusDot.classList.remove('reconnecting');
+    statusDot.classList.add('connected','pulsing');
+    statusText.textContent = device.name || 'Connected';
+    connectBtn.textContent = 'Disconnect';
+    connectBtn.classList.remove('primary');
+    connectBtn.disabled = false;
+    setControlsEnabled(true);
+    refreshReadout();
+    showToast('Connected.');
+  }
+
+  function onDisconnected(){
+    clearHold();
+    clearAutoMove();
+    setControlsEnabled(false);
+    statusDot.classList.remove('connected','pulsing');
+
+    if(manualDisconnect){
+      statusDot.classList.remove('reconnecting');
+      statusText.textContent = 'Not connected';
+      connectBtn.textContent = 'Connect to desk';
+      connectBtn.classList.add('primary');
+      connectBtn.disabled = false;
+      showToast('Disconnected.');
+    } else {
+      showToast('Lost connection — reconnecting…');
+      startReconnectLoop();
+    }
+  }
+
+  function startReconnectLoop(){
+    statusDot.classList.add('reconnecting');
+    statusText.textContent = 'Reconnecting…';
+    connectBtn.textContent = 'Cancel reconnect';
+    connectBtn.classList.remove('primary');
+    connectBtn.disabled = false;
+    reconnectAttempts = 0;
+    attemptReconnectOnce();
+  }
+
+  function attemptReconnectOnce(){
+    if(manualDisconnect || !device) return;
+    reconnectAttempts++;
+    device.gatt.connect().then(async (srv)=>{
+      if(manualDisconnect) return;
+      server = srv;
+      const ctrlService = await server.getPrimaryService(CONTROL_SERVICE);
+      commandChar = await ctrlService.getCharacteristic(COMMAND_CHAR);
+      const hService = await server.getPrimaryService(HEIGHT_SERVICE);
+      heightChar = await hService.getCharacteristic(HEIGHT_CHAR);
+      await heightChar.startNotifications();
+      heightChar.addEventListener('characteristicvaluechanged', onHeightNotify);
+      statusDot.classList.remove('reconnecting');
+      onConnected();
+    }).catch(()=>{
+      if(manualDisconnect) return;
+      const delay = Math.min(2000 * reconnectAttempts, 8000);
+      reconnectAttemptTimer = setTimeout(attemptReconnectOnce, delay);
+    });
+  }
+
+  function cancelReconnect(){
+    manualDisconnect = true;
+    if(reconnectAttemptTimer){ clearTimeout(reconnectAttemptTimer); reconnectAttemptTimer = null; }
+    statusDot.classList.remove('reconnecting');
+    statusText.textContent = 'Not connected';
+    connectBtn.textContent = 'Connect to desk';
+    connectBtn.classList.add('primary');
+  }
+
+  connectBtn.addEventListener('click', ()=>{
+    if(connectBtn.textContent === 'Cancel reconnect'){
+      cancelReconnect();
+      return;
+    }
+    if(device && device.gatt.connected){
+      manualDisconnect = true;
+      device.gatt.disconnect();
+    } else {
+      connect();
+    }
+  });
+
+  // Best-effort: if the browser remembers this device from a previous session
+  // (Chrome's persistent Bluetooth permission), reconnect automatically without
+  // showing the device picker again.
+  async function tryAutoConnectOnLaunch(){
+    if(!navigator.bluetooth || !navigator.bluetooth.getDevices) return;
+    let savedId;
+    try{ savedId = localStorage.getItem('idasen:deviceId'); }catch(e){ return; }
+    if(!savedId) return;
+    try{
+      const known = await navigator.bluetooth.getDevices();
+      const match = known.find(d => d.id === savedId);
+      if(!match) return;
+      device = match;
+      device.addEventListener('gattserverdisconnected', onDisconnected);
+      startReconnectLoop();
+    }catch(e){ console.error('auto-reconnect on launch failed', e); }
+  }
+
+  // ---------- manual up/down (press and hold) ----------
+  async function sendCommand(buf){
+    if(!commandChar) return;
+    try{ await commandChar.writeValue(buf); }
+    catch(e){ console.error('write failed', e); }
+  }
+
+  function startHold(direction){
+    clearAutoMove();
+    holdDirection = direction;
+    const btn = direction==='up' ? upBtn : downBtn;
+    btn.classList.add('active');
+    sendCommand(direction==='up' ? CMD_UP : CMD_DOWN);
+    holdInterval = setInterval(()=> sendCommand(direction==='up' ? CMD_UP : CMD_DOWN), HOLD_REPEAT_MS);
+  }
+  function clearHold(){
+    if(holdInterval){ clearInterval(holdInterval); holdInterval=null; }
+    if(holdDirection){
+      sendCommand(CMD_STOP);
+      (holdDirection==='up'?upBtn:downBtn).classList.remove('active');
+      holdDirection = null;
+    }
+  }
+  ['pointerdown'].forEach(ev=>{
+    upBtn.addEventListener(ev, ()=> !upBtn.disabled && startHold('up'));
+    downBtn.addEventListener(ev, ()=> !downBtn.disabled && startHold('down'));
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>{
+    upBtn.addEventListener(ev, clearHold);
+    downBtn.addEventListener(ev, clearHold);
+  });
+
+  stopBtn.addEventListener('click', ()=>{
+    clearHold();
+    clearAutoMove();
+    sendCommand(CMD_STOP);
+    showToast('Stopped.');
+  });
+
+  // ---------- presets: move to ----------
+  function clearAutoMove(){
+    if(autoMoveInterval){ clearInterval(autoMoveInterval); autoMoveInterval=null; }
+    if(autoMoveTimeout){ clearTimeout(autoMoveTimeout); autoMoveTimeout=null; }
+    autoMoveTarget = null;
+    presetSit.classList.remove('moving');
+    presetStand.classList.remove('moving');
+  }
+
+  function moveToPreset(mmTarget, btnEl){
+    if(currentRawHeight == null) return;
+    clearHold();
+    clearAutoMove();
+    autoMoveTarget = mmTarget;
+    btnEl.classList.add('moving');
+
+    autoMoveInterval = setInterval(()=>{
+      const currentMm = mmFromRaw(currentRawHeight);
+      const diff = autoMoveTarget - currentMm;
+      if(Math.abs(diff) <= TOLERANCE_MM){
+        sendCommand(CMD_STOP);
+        clearAutoMove();
+        showToast('Reached target.');
+        return;
+      }
+      sendCommand(diff > 0 ? CMD_UP : CMD_DOWN);
+    }, 250);
+
+    autoMoveTimeout = setTimeout(()=>{
+      sendCommand(CMD_STOP);
+      clearAutoMove();
+      showToast('Stopped — took longer than expected.');
+    }, AUTO_MOVE_TIMEOUT_MS);
+  }
+
+  function checkAutoMoveProgress(){
+    // handled inside the interval tick using the freshest currentRawHeight
+  }
+
+  presetSit.addEventListener('click', (e)=>{
+    if(e.target === saveSit || e.target === editSit) return;
+    moveToPreset(presets.sit, presetSit);
+  });
+  presetStand.addEventListener('click', (e)=>{
+    if(e.target === saveStand || e.target === editStand) return;
+    moveToPreset(presets.stand, presetStand);
+  });
+  [presetSit, presetStand].forEach(el=>{
+    el.addEventListener('keydown', (e)=>{
+      if((e.key === 'Enter' || e.key === ' ') && !el.classList.contains('is-disabled')){
+        e.preventDefault();
+        el.click();
+      }
+    });
+  });
+
+  saveSit.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    if(currentRawHeight == null) return;
+    presets.sit = Math.round(mmFromRaw(currentRawHeight));
+    sitVal.textContent = `${formatHeight(presets.sit)} ${unit}`;
+    persist('idasen:presets', presets);
+    showToast('Sit height saved.');
+    refreshReadout();
+  });
+  saveStand.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    if(currentRawHeight == null) return;
+    presets.stand = Math.round(mmFromRaw(currentRawHeight));
+    standVal.textContent = `${formatHeight(presets.stand)} ${unit}`;
+    persist('idasen:presets', presets);
+    showToast('Stand height saved.');
+    refreshReadout();
+  });
+
+  // ---------- presets: type a height directly ----------
+  function openPresetModal(key, label){
+    editingPresetKey = key;
+    presetModalTitle.textContent = `Set ${label} height`;
+    const currentMm = presets[key];
+    presetInput.value = unit === 'in' ? (currentMm/25.4).toFixed(1) : Math.round(currentMm);
+    presetInput.placeholder = unit === 'in' ? 'e.g. 27.5' : 'e.g. 700';
+    presetModal.classList.add('open');
+  }
+  editSit.addEventListener('click', (e)=>{ e.stopPropagation(); openPresetModal('sit', 'sit'); });
+  editStand.addEventListener('click', (e)=>{ e.stopPropagation(); openPresetModal('stand', 'stand'); });
+
+  presetCancel.addEventListener('click', ()=>{ presetModal.classList.remove('open'); editingPresetKey = null; });
+  presetSaveBtn.addEventListener('click', ()=>{
+    const entered = parseFloat(presetInput.value);
+    if(isNaN(entered) || !editingPresetKey){
+      showToast('Enter a valid number.');
+      return;
+    }
+    const mm = unit === 'in' ? entered * 25.4 : entered;
+    presets[editingPresetKey] = Math.round(mm);
+    if(editingPresetKey === 'sit') sitVal.textContent = `${formatHeight(presets.sit)} ${unit}`;
+    if(editingPresetKey === 'stand') standVal.textContent = `${formatHeight(presets.stand)} ${unit}`;
+    persist('idasen:presets', presets);
+    presetModal.classList.remove('open');
+    showToast('Preset saved.');
+    editingPresetKey = null;
+    refreshReadout();
+  });
+
+  // ---------- unit toggle ----------
+  unitToggle.addEventListener('click', async ()=>{
+    unit = unit === 'mm' ? 'in' : 'mm';
+    unitToggle.textContent = unit === 'mm' ? 'switch to in' : 'switch to mm';
+    sitVal.textContent = `${formatHeight(presets.sit)} ${unit}`;
+    standVal.textContent = `${formatHeight(presets.stand)} ${unit}`;
+    await persist('idasen:unit', unit);
+    refreshReadout();
+  });
+
+  // ---------- calibration ----------
+  calibrateLink.addEventListener('click', ()=>{
+    calInput.value = currentRawHeight!=null ? Math.round(mmFromRaw(currentRawHeight)) : '';
+    calModal.classList.add('open');
+  });
+  calCancel.addEventListener('click', ()=> calModal.classList.remove('open'));
+  calSave.addEventListener('click', async ()=>{
+    const enteredMm = parseFloat(calInput.value);
+    if(isNaN(enteredMm) || currentRawHeight == null){
+      showToast('Connect first, then enter a valid measurement.');
+      return;
+    }
+    calibrationOffsetMm = enteredMm - currentRawHeight/10;
+    await persist('idasen:calibrationOffsetMm', calibrationOffsetMm.toString());
+    calModal.classList.remove('open');
+    showToast('Calibrated.');
+    refreshReadout();
+  });
+
+  // ---------- boot ----------
+  if(!navigator.bluetooth){
+    $('footerNote').textContent = 'Web Bluetooth not available in this browser — try Chrome on Android.';
+  }
+  loadStoredState();
+  tryAutoConnectOnLaunch();
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{
+      navigator.serviceWorker.register('./sw.js').catch(e=> console.error('SW registration failed', e));
+    });
+  }
+})();
+</script>
+</body>
+</html>

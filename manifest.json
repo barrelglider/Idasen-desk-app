@@ -1,0 +1,15 @@
+{
+  "name": "Column — Idasen Control",
+  "short_name": "Column",
+  "description": "Bluetooth control panel for the IKEA Idasen sit-stand desk.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#23262B",
+  "theme_color": "#23262B",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
